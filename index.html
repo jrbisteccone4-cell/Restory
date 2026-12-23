@@ -1,261 +1,206 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>AEON - Il Portale dei Frammenti di Tempo</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-        }
-        body, html {
-            width: 100%;
-            height: 100%;
-            overflow: hidden;
-            background-color: #030712;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: #ffffff;
-        }
-        #canvas-container {
-            width: 100%;
-            height: 100%;
-            position: absolute;
-            top: 0;
-            left: 0;
-            z-index: 1;
-        }
-        /* UI Overlay & HUD */
-        .ui-layer {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 2;
-            pointer-events: none;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-            padding: 32px;
-        }
-        header {
-            text-align: center;
-            pointer-events: auto;
-        }
-        header h1 {
-            font-size: 1.25rem;
-            letter-spacing: 6px;
-            text-transform: uppercase;
-            font-weight: 300;
-            color: rgba(255, 255, 255, 0.9);
-            text-shadow: 0 0 20px rgba(56, 189, 248, 0.5);
-        }
-        header p {
-            font-size: 0.7rem;
-            color: #38bdf8;
-            margin-top: 6px;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-        }
-        /* HUD Istruzioni Interattive */
-        .hud-instruction {
-            position: absolute;
-            bottom: 40px;
-            left: 50%;
-            transform: translateX(-50%);
-            background: rgba(15, 23, 42, 0.6);
-            backdrop-filter: blur(20px);
-            border: 1px solid rgba(56, 189, 248, 0.2);
-            padding: 12px 24px;
-            border-radius: 30px;
-            font-size: 0.75rem;
-            letter-spacing: 1.5px;
-            color: #94a3b8;
-            pointer-events: auto;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
-            transition: all 0.5s ease;
-        }
-        .hud-instruction span {
-            color: #38bdf8;
-            font-weight: 500;
-        }
-    </style>
-    <!-- Three.js CDN -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Sweet Match - Prototipo</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at top, #2b1055, #120524);
+      color: #fff;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: min(92vw, 400px);
+      background: rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      padding: 12px 18px;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+    }
+
+    .stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      opacity: 0.75;
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 800;
+      color: #ffd166;
+    }
+
+    button {
+      background: linear-gradient(135deg, #ff4d6d, #c9184a);
+      border: none;
+      color: white;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(255, 77, 109, 0.4);
+      transition: transform 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.94);
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+      width: min(92vw, 400px);
+      height: min(92vw, 400px);
+      background: rgba(255, 255, 255, 0.08);
+      padding: 8px;
+      border-radius: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      position: relative;
+    }
+
+    .cell {
+      background: rgba(0, 0, 0, 0.25);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(22px, 6.5vw, 32px);
+      cursor: pointer;
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, opacity 0.2s;
+      position: relative;
+    }
+
+    .cell.selected {
+      background: rgba(255, 209, 102, 0.35);
+      box-shadow: inset 0 0 0 2px #ffd166;
+      transform: scale(1.1);
+      z-index: 2;
+    }
+
+    .cell.pop {
+      transform: scale(0);
+      opacity: 0;
+    }
+
+    #message {
+      margin-top: 14px;
+      height: 24px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #06d6a0;
+      text-align: center;
+    }
+  </style>
 </head>
 <body>
 
-    <div id="canvas-container"></div>
-
-    <div class="ui-layer">
-        <header>
-            <h1>AEON</h1>
-            <p>Osservatorio Globale Quantico</p>
-        </header>
-
-        <div class="hud-instruction" id="hud-text">
-            Trascina per ruotare il globo • <span>Pizzica o clicca a lungo</span> per attivare il Focus Armonico
-        </div>
+  <div class="hud">
+    <div class="stat">
+      <span class="stat-label">Punti</span>
+      <span class="stat-value" id="score">0</span>
     </div>
+    <div class="stat">
+      <span class="stat-label">Mosse</span>
+      <span class="stat-value" id="moves">25</span>
+    </div>
+    <button id="resetBtn">Nuova Partita</button>
+  </div>
 
-    <script>
-        // Setup della Scena 3D
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
+  <div id="board"></div>
+  <div id="message"></div>
 
-        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 0, 7);
+  <script>
+    const ROWS = 8;
+    const COLS = 8;
+    const CANDIES = ['🍬', '🍭', '🍩', '🧁', '🍓', '🍋'];
 
-        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        container.appendChild(renderer.domElement);
+    let grid = [];
+    let score = 0;
+    let moves = 25;
+    let selected = null;
+    let isBusy = false;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchedCell = null;
 
-        // Creazione del Globo di Vetro Zaffiro
-        const globeGeo = new THREE.SphereGeometry(2, 64, 64);
-        
-        // Materiale riflettente avanzato (effetto vetro liquido)
-        const globeMat = new THREE.MeshPhysicalMaterial({
-            color: 0x0284c7,
-            metalness: 0.1,
-            roughness: 0.1,
-            transmission: 0.6, // Trasparenza vetrosa
-            thickness: 1.2,
-            reflectivity: 0.9,
-            clearcoat: 1.0,
-            clearcoatRoughness: 0.1
-        });
+    const boardEl = document.getElementById('board');
+    const scoreEl = document.getElementById('score');
+    const movesEl = document.getElementById('moves');
+    const messageEl = document.getElementById('message');
+    const resetBtn = document.getElementById('resetBtn');
 
-        const globe = new THREE.Mesh(globeGeo, globeMat);
-        scene.add(globe);
+    function randomCandy() {
+      return CANDIES[Math.floor(Math.random() * CANDIES.length)];
+    }
 
-        // Particelle di Luce / Frammenti di Tempo sulla superficie
-        const particlesGeo = new THREE.BufferGeometry();
-        const particlesCount = 300;
-        const posArray = new Float32Array(particlesCount * 3);
+    function initGame() {
+      score = 0;
+      moves = 25;
+      selected = null;
+      isBusy = false;
+      updateHUD();
+      messageEl.textContent = '';
 
-        for(let i = 0; i < particlesCount * 3; i++) {
-            // Distribuzione sferica attorno al globo
-            const u = Math.random();
-            const v = Math.random();
-            const theta = u * 2.0 * Math.PI;
-            const phi = Math.acos(2.0 * v - 1.0);
-            const r = 2.05; // Leggermente sopra la superficie del globo
-
-            posArray[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-            posArray[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
-            posArray[i * 3 + 2] = r * Math.cos(phi);
+      // Genera griglia iniziale senza abbinamenti già pronti
+      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          let candy;
+          do {
+            candy = randomCandy();
+          } while (
+            (c >= 2 && grid[r][c - 1] === candy && grid[r][c - 2] === candy) ||
+            (r >= 2 && grid[r - 1][c] === candy && grid[r - 2][c] === candy)
+          );
+          grid[r][c] = candy;
         }
+      }
+      renderBoard();
+    }
 
-        particlesGeo.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
-        const particlesMat = new THREE.PointsMaterial({
-            size: 0.03,
-            color: 0x38bdf8,
-            transparent: true,
-            opacity: 0.8,
-            blending: THREE.AdditiveBlending
-        });
+    function updateHUD() {
+      scoreEl.textContent = score;
+      movesEl.textContent = moves;
+    }
 
-        const particleSphere = new THREE.Points(particlesGeo, particlesMat);
-        scene.add(particleSphere);
-
-        // Luci Atmosferiche
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
-        scene.add(ambientLight);
-
-        const pointLight = new THREE.PointLight(0x38bdf8, 2, 50);
-        pointLight.position.set(5, 5, 5);
-        scene.add(pointLight);
-
-        const purpleLight = new THREE.PointLight(0x818cf8, 1.5, 50);
-        purpleLight.position.set(-5, -5, -5);
-        scene.add(purpleLight);
-
-        // Interazione e Gestione del "Focus Armonico"
-        let isDragging = false;
-        let previousMousePosition = { x: 0, y: 0 };
-        let isHarmonicFocusActive = false;
-
-        window.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDragging || isHarmonicFocusActive) return;
-            const deltaX = e.clientX - previousMousePosition.x;
-            const deltaY = e.clientY - previousMousePosition.y;
-
-            globe.rotation.y += deltaX * 0.005;
-            globe.rotation.x += deltaY * 0.005;
-            particleSphere.rotation.y = globe.rotation.y;
-            particleSphere.rotation.x = globe.rotation.x;
-
-            previousMousePosition = { x: e.clientX, y: e.clientY };
-        });
-
-        window.addEventListener('mouseup', () => { isDragging = false; });
-
-        // Simulazione del Focus Armonico al doppio click / tap prolungato
-        window.addEventListener('dblclick', () => {
-            triggerHarmonicFocus();
-        });
-
-        function triggerHarmonicFocus() {
-            isHarmonicFocusActive = true;
-            const hud = document.getElementById('hud-text');
-            hud.innerHTML = "<span>Focus Armonico Attivo:</span> Apertura portale dimensionale in corso...";
-            hud.style.borderColor = "rgba(129, 140, 248, 0.6)";
-
-            // Animazione di espansione (zoom quantico)
-            let scaleFactor = 1;
-            const expandInterval = setInterval(() => {
-                scaleFactor += 0.05;
-                globe.scale.set(scaleFactor, scaleFactor, scaleFactor);
-                particleSphere.scale.set(scaleFactor, scaleFactor, scaleFactor);
-                globeMat.opacity = Math.max(0, 1 - (scaleFactor - 1) * 2);
-
-                if (scaleFactor > 3) {
-                    clearInterval(expandInterval);
-                    setTimeout(resetHarmonicFocus, 2000);
-                }
-            }, 30);
-        }
-
-        function resetHarmonicFocus() {
-            isHarmonicFocusActive = false;
-            globe.scale.set(1, 1, 1);
-            particleSphere.scale.set(1, 1, 1);
-            globeMat.opacity = 1;
-            const hud = document.getElementById('hud-text');
-            hud.innerHTML = "Trascina per ruotare il globo • <span>Pizzica o clicca a lungo</span> per attivare il Focus Armonico";
-            hud.style.borderColor = "rgba(56, 189, 248, 0.2)";
-        }
-
-        // Responsive Resize
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        // Loop di Animazione
-        function animate() {
-            requestAnimationFrame(animate);
-
-            if (!isDragging && !isHarmonicFocusActive) {
-                globe.rotation.y += 0.002;
-                particleSphere.rotation.y += 0.002;
-            }
-
-            renderer.render(scene, camera);
-        }
-
-        animate();
-    </script>
-</body>
-</html>
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.r = r;
+          cell.dataset.c = c;
