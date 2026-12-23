@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Sweet Match - Prototipo</title>
+  <title>Sweet Match</title>
   <style>
     * {
       box-sizing: border-box;
@@ -32,7 +32,6 @@
       align-items: center;
       width: min(92vw, 400px);
       background: rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(8px);
       padding: 12px 18px;
       border-radius: 16px;
       margin-bottom: 16px;
@@ -69,7 +68,6 @@
       font-size: 14px;
       cursor: pointer;
       box-shadow: 0 4px 12px rgba(255, 77, 109, 0.4);
-      transition: transform 0.15s ease;
     }
 
     button:active {
@@ -80,7 +78,7 @@
       display: grid;
       grid-template-columns: repeat(8, 1fr);
       grid-template-rows: repeat(8, 1fr);
-      gap: 4px;
+      gap: 5px;
       width: min(92vw, 400px);
       height: min(92vw, 400px);
       background: rgba(255, 255, 255, 0.08);
@@ -88,32 +86,43 @@
       border-radius: 18px;
       border: 2px solid rgba(255, 255, 255, 0.18);
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-      position: relative;
     }
 
     .cell {
-      background: rgba(0, 0, 0, 0.25);
+      background: rgba(0, 0, 0, 0.28);
       border-radius: 10px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: clamp(22px, 6.5vw, 32px);
       cursor: pointer;
-      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, opacity 0.2s;
-      position: relative;
+      transition: transform 0.18s ease, background 0.2s, opacity 0.2s;
+      padding: 4px;
     }
 
     .cell.selected {
       background: rgba(255, 209, 102, 0.35);
       box-shadow: inset 0 0 0 2px #ffd166;
-      transform: scale(1.1);
-      z-index: 2;
+      transform: scale(1.08);
     }
 
-    .cell.pop {
+    .cell.pop .candy {
       transform: scale(0);
       opacity: 0;
     }
+
+    .candy {
+      width: 100%;
+      height: 100%;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      box-shadow: inset 0 -4px 6px rgba(0,0,0,0.35), inset 0 4px 6px rgba(255,255,255,0.6), 0 3px 6px rgba(0,0,0,0.4);
+    }
+
+    .type-0 { background: radial-gradient(circle at 30% 30%, #ff758f, #d90429); border-radius: 50%; }
+    .type-1 { background: radial-gradient(circle at 30% 30%, #ffe169, #f77f00); border-radius: 28%; transform: rotate(45deg) scale(0.82); }
+    .type-2 { background: radial-gradient(circle at 30% 30%, #80ed99, #2b9348); border-radius: 35%; }
+    .type-3 { background: radial-gradient(circle at 30% 30%, #4cc9f0, #3a0ca3); border-radius: 50% 50% 15% 15%; }
+    .type-4 { background: radial-gradient(circle at 30% 30%, #e0aaff, #7209b7); border-radius: 50%; border: 3px solid rgba(255,255,255,0.45); }
+    .type-5 { background: radial-gradient(circle at 30% 30%, #ff9e00, #ff5400); border-radius: 18px 4px 18px 4px; }
 
     #message {
       margin-top: 14px;
@@ -136,71 +145,255 @@
       <span class="stat-label">Mosse</span>
       <span class="stat-value" id="moves">25</span>
     </div>
-    <button id="resetBtn">Nuova Partita</button>
+    <button id="resetBtn" type="button">Nuova Partita</button>
   </div>
 
   <div id="board"></div>
   <div id="message"></div>
 
   <script>
-    const ROWS = 8;
-    const COLS = 8;
-    const CANDIES = ['🍬', '🍭', '🍩', '🧁', '🍓', '🍋'];
+    document.addEventListener('DOMContentLoaded', () => {
+      const ROWS = 8;
+      const COLS = 8;
+      const TYPES = 6;
 
-    let grid = [];
-    let score = 0;
-    let moves = 25;
-    let selected = null;
-    let isBusy = false;
-    let touchStartX = 0;
-    let touchStartY = 0;
-    let touchedCell = null;
+      let grid = [];
+      let score = 0;
+      let moves = 25;
+      let selected = null;
+      let isBusy = false;
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchedCell = null;
 
-    const boardEl = document.getElementById('board');
-    const scoreEl = document.getElementById('score');
-    const movesEl = document.getElementById('moves');
-    const messageEl = document.getElementById('message');
-    const resetBtn = document.getElementById('resetBtn');
+      const boardEl = document.getElementById('board');
+      const scoreEl = document.getElementById('score');
+      const movesEl = document.getElementById('moves');
+      const messageEl = document.getElementById('message');
+      const resetBtn = document.getElementById('resetBtn');
 
-    function randomCandy() {
-      return CANDIES[Math.floor(Math.random() * CANDIES.length)];
-    }
+      function randomCandy() {
+        return Math.floor(Math.random() * TYPES);
+      }
 
-    function initGame() {
-      score = 0;
-      moves = 25;
-      selected = null;
-      isBusy = false;
-      updateHUD();
-      messageEl.textContent = '';
+      function initGame() {
+        score = 0;
+        moves = 25;
+        selected = null;
+        isBusy = false;
+        updateHUD();
+        messageEl.textContent = '';
 
-      // Genera griglia iniziale senza abbinamenti già pronti
-      grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-      for (let r = 0; r < ROWS; r++) {
-        for (let c = 0; c < COLS; c++) {
-          let candy;
-          do {
-            candy = randomCandy();
-          } while (
-            (c >= 2 && grid[r][c - 1] === candy && grid[r][c - 2] === candy) ||
-            (r >= 2 && grid[r - 1][c] === candy && grid[r - 2][c] === candy)
-          );
-          grid[r][c] = candy;
+        grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            let candy;
+            do {
+              candy = randomCandy();
+            } while (
+              (c >= 2 && grid[r][c - 1] === candy && grid[r][c - 2] === candy) ||
+              (r >= 2 && grid[r - 1][c] === candy && grid[r - 2][c] === candy)
+            );
+            grid[r][c] = candy;
+          }
+        }
+        renderBoard();
+      }
+
+      function updateHUD() {
+        scoreEl.textContent = score;
+        movesEl.textContent = moves;
+      }
+
+      function renderBoard() {
+        boardEl.innerHTML = '';
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'cell';
+            if (selected && selected.r === r && selected.c === c) {
+              cell.classList.add('selected');
+            }
+
+            if (grid[r][c] !== null) {
+              const candyEl = document.createElement('div');
+              candyEl.className = 'candy type-' + grid[r][c];
+              cell.appendChild(candyEl);
+            }
+
+            cell.addEventListener('click', () => handleCellClick(r, c));
+
+            cell.addEventListener('touchstart', (e) => {
+              if (isBusy || moves <= 0) return;
+              touchStartX = e.touches[0].clientX;
+              touchStartY = e.touches[0].clientY;
+              touchedCell = { r, c };
+            }, { passive: true });
+
+            cell.addEventListener('touchend', (e) => {
+              if (!touchedCell || isBusy || moves <= 0) return;
+              const dx = e.changedTouches[0].clientX - touchStartX;
+              const dy = e.changedTouches[0].clientY - touchStartY;
+              const threshold = 20;
+
+              if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+                let targetR = touchedCell.r;
+                let targetC = touchedCell.c;
+
+                if (Math.abs(dx) > Math.abs(dy)) {
+                  targetC += dx > 0 ? 1 : -1;
+                } else {
+                  targetR += dy > 0 ? 1 : -1;
+                }
+
+                if (targetR >= 0 && targetR < ROWS && targetC >= 0 && targetC < COLS) {
+                  selected = null;
+                  attemptSwap(touchedCell.r, touchedCell.c, targetR, targetC);
+                }
+              }
+              touchedCell = null;
+            }, { passive: true });
+
+            boardEl.appendChild(cell);
+          }
         }
       }
-      renderBoard();
-    }
 
-    function updateHUD() {
-      scoreEl.textContent = score;
-      movesEl.textContent = moves;
-    }
+      function handleCellClick(r, c) {
+        if (isBusy || moves <= 0) return;
 
-    function renderBoard() {
-      boardEl.innerHTML = '';
-      for (let r = 0; r < ROWS; r++) {
+        if (!selected) {
+          selected = { r, c };
+          renderBoard();
+          return;
+        }
+
+        if (selected.r === r && selected.c === c) {
+          selected = null;
+          renderBoard();
+          return;
+        }
+
+        const isAdjacent = Math.abs(selected.r - r) + Math.abs(selected.c - c) === 1;
+        if (isAdjacent) {
+          const prev = { r: selected.r, c: selected.c };
+          selected = null;
+          attemptSwap(prev.r, prev.c, r, c);
+        } else {
+          selected = { r, c };
+          renderBoard();
+        }
+      }
+
+      async function attemptSwap(r1, c1, r2, c2) {
+        isBusy = true;
+        swap(r1, c1, r2, c2);
+        renderBoard();
+        await sleep(180);
+
+        const matches = findMatches();
+        if (matches.length === 0) {
+          swap(r1, c1, r2, c2);
+          renderBoard();
+          isBusy = false;
+          return;
+        }
+
+        moves--;
+        updateHUD();
+        await processMatches(matches, 1);
+
+        if (moves <= 0) {
+          messageEl.textContent = 'Partita finita! Punteggio: ' + score;
+        }
+        isBusy = false;
+      }
+
+      function swap(r1, c1, r2, c2) {
+        const temp = grid[r1][c1];
+        grid[r1][c1] = grid[r2][c2];
+        grid[r2][c2] = temp;
+      }
+
+      function findMatches() {
+        const matchedSet = new Set();
+
+        for (let r = 0; r < ROWS; r++) {
+          for (let c = 0; c < COLS - 2; c++) {
+            const val = grid[r][c];
+            if (val !== null && val === grid[r][c + 1] && val === grid[r][c + 2]) {
+              let k = c;
+              while (k < COLS && grid[r][k] === val) {
+                matchedSet.add(r + ',' + k);
+                k++;
+              }
+            }
+          }
+        }
+
         for (let c = 0; c < COLS; c++) {
-          const cell = document.createElement('div');
-          cell.className = 'cell';
-          cell.dataset.r = r;
-          cell.dataset.c = c;
+          for (let r = 0; r < ROWS - 2; r++) {
+            const val = grid[r][c];
+            if (val !== null && val === grid[r + 1][c] && val === grid[r + 2][c]) {
+              let k = r;
+              while (k < ROWS && grid[k][c] === val) {
+                matchedSet.add(k + ',' + c);
+                k++;
+              }
+            }
+          }
+        }
+
+        return Array.from(matchedSet).map(str => {
+          const parts = str.split(',');
+          return { r: Number(parts[0]), c: Number(parts[1]) };
+        });
+      }
+
+      async function processMatches(matches, combo) {
+        const cells = boardEl.children;
+        matches.forEach(({ r, c }) => {
+          const idx = r * COLS + c;
+          if (cells[idx]) cells[idx].classList.add('pop');
+          grid[r][c] = null;
+        });
+
+        score += matches.length * 10 * combo;
+        updateHUD();
+        messageEl.textContent = combo > 1 ? 'Combo x' + combo + '!' : '';
+
+        await sleep(220);
+
+        for (let c = 0; c < COLS; c++) {
+          let emptyRow = ROWS - 1;
+          for (let r = ROWS - 1; r >= 0; r--) {
+            if (grid[r][c] !== null) {
+              grid[emptyRow][c] = grid[r][c];
+              if (emptyRow !== r) grid[r][c] = null;
+              emptyRow--;
+            }
+          }
+          for (let r = emptyRow; r >= 0; r--) {
+            grid[r][c] = randomCandy();
+          }
+        }
+
+        renderBoard();
+        await sleep(220);
+
+        const nextMatches = findMatches();
+        if (nextMatches.length > 0) {
+          await processMatches(nextMatches, combo + 1);
+        }
+      }
+
+      function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+
+      resetBtn.addEventListener('click', initGame);
+      initGame();
+    });
+  </script>
+</body>
+</html>
